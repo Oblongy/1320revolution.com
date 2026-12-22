@@ -1,0 +1,87 @@
+@font-face{font-family:"Inter 1320";src:url(fonts/inter-BlackItalic.woff2) format("woff2");font-weight:900;font-style:italic;font-display:swap}
+@font-face{font-family:"Inter 1320";src:url(fonts/inter-SemiBold.woff2) format("woff2");font-weight:600;font-style:normal;font-display:swap}
+
+:root{
+  color-scheme:dark;
+  --red:#ea0a0a;          /* the logo's red */
+  --red-deep:#9a0000;
+  --amber:#ffb21f;
+  --green:#19f25a;
+  --chrome:#f2f3f5;
+  --steel:#b9bdc6;
+  --gap:clamp(16px,3.4vw,52px);
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#000}
+body{color:var(--chrome);font:600 16px/1.45 "Inter 1320",Inter,system-ui,sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+#stage{position:relative;height:100vh;height:100dvh;min-height:260px;overflow:hidden;isolation:isolate;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+#scene,.still{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;z-index:-2}
+/* keeps the words readable over the reflections on the track */
+#stage::after{content:"";position:absolute;inset:auto 0 0;height:46%;z-index:-1;pointer-events:none;
+  background:linear-gradient(to top,rgb(0 0 0/.82),rgb(0 0 0/.55) 40%,rgb(0 0 0/0));transition:opacity .3s}
+/* no words over the track during a run, so the wet reflections come through */
+#stage:is([data-state=staged],[data-state=tree],[data-state=green],[data-state=launch])::after{opacity:.4}
+
+.deck{position:absolute;z-index:1;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;gap:24px var(--gap);
+  padding:0 max(var(--gap),env(safe-area-inset-right)) max(clamp(18px,3.4vh,40px),env(safe-area-inset-bottom)) max(var(--gap),env(safe-area-inset-left))}
+.say{flex:1 1 0;min-width:0}
+.do{flex:0 0 auto;width:min(340px,42vw)}
+
+h1,.rt{font-weight:900;font-style:italic;letter-spacing:-.035em;line-height:.95}
+h1{font-size:clamp(40px,5.4vw,84px)}
+.line{margin-top:.7em;max-width:34em;font-size:clamp(15px,1.15vw,18px);color:var(--steel);text-wrap:balance}
+.rt{font-size:clamp(84px,11vw,176px);font-feature-settings:"tnum";line-height:.86;margin-left:-.03em}
+.verdict{margin-top:.5em;font-size:clamp(16px,1.35vw,21px);text-wrap:balance;max-width:30em}
+
+/* the control borrows the slanted bar from the logo */
+#go{position:relative;isolation:isolate;display:block;width:100%;min-height:64px;padding:0 24px;border:0;background:none;color:#fff;cursor:pointer;
+  font:italic 900 clamp(20px,1.7vw,25px)/1 "Inter 1320",Inter,system-ui,sans-serif;letter-spacing:-.02em;touch-action:none;-webkit-user-select:none;user-select:none}
+#go::before{content:"";position:absolute;inset:0 9px;z-index:-1;transform:skewX(-15deg);background:var(--red);
+  box-shadow:inset 0 1px 0 rgb(255 255 255/.35),inset 0 -14px 22px rgb(90 0 0/.55);transition:background .12s,box-shadow .12s}
+#go:hover::before{background:#ff1d1d}
+#go:focus-visible{outline:none}
+#go:focus-visible::before{outline:3px solid #fff;outline-offset:4px}
+[data-state=staged] #go::before,[data-state=tree] #go::before{background:#16171b;box-shadow:inset 0 0 0 2px var(--amber)}
+[data-state=green] #go::before{background:#063d17;box-shadow:inset 0 0 0 2px var(--green)}
+[data-state=launch] #go{visibility:hidden}
+.hint{margin-top:10px;text-align:center;font-size:14px;color:var(--steel)}
+
+#slip{display:flex;gap:12px;margin:0 9px 14px;text-align:center}
+#slip div{flex:1 1 0;min-width:0}
+#slip dt{color:var(--steel);font-size:14px;white-space:nowrap;margin-bottom:5px}
+#slip dd{margin:0;font:italic 900 22px/1 "Inter 1320",Inter,sans-serif;font-feature-settings:"tnum";letter-spacing:-.02em}
+[data-foul=true] .rt{color:#ff3b3b}
+
+#sound{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(calc(var(--gap) - 12px),env(safe-area-inset-right));min-height:44px;padding:0 12px;
+  border:0;background:none;color:var(--steel);font:inherit;font-size:14px;cursor:pointer;text-shadow:0 0 8px #000,0 0 3px #000}
+#sound:hover{color:#fff}
+#sound:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+
+/* while the tree is dropping only the scene and the control matter */
+.say,#slip,.hint{transition:opacity .25s}
+[data-state=staged] .say,[data-state=tree] .say,[data-state=green] .say,[data-state=launch] .say,
+[data-state=staged] #slip,[data-state=tree] #slip,[data-state=green] #slip,[data-state=launch] #slip,[data-state=launch] .hint{opacity:.0}
+
+/* phones and narrow panes: words, then a full-width control under the thumb */
+@media (max-aspect-ratio:9/10){
+  #stage::after{height:52%;background:linear-gradient(to top,rgb(0 0 0/.9),rgb(0 0 0/.66) 45%,rgb(0 0 0/0))}
+  .deck{flex-direction:column;align-items:stretch;gap:18px}
+  .say{flex:none}
+  .do{width:100%;max-width:520px;margin-inline:auto}
+  h1{font-size:clamp(40px,12.4vw,76px)}
+  .rt{font-size:clamp(72px,23.5vw,170px)}
+  .say{text-align:center}
+  /* the sign fills the top of a phone, so the sound switch sits beside the hint */
+  .hint{display:flex;align-items:center;min-height:44px;margin:6px 92px 0 6px;text-align:left;text-wrap:balance}
+  #sound{z-index:2;top:auto;right:max(calc(var(--gap) - 2px),env(safe-area-inset-right));bottom:max(clamp(18px,3.4vh,40px),env(safe-area-inset-bottom))}
+  .line,.verdict{margin-inline:auto}
+}
+@media (max-height:520px) and (min-aspect-ratio:9/10){
+  #stage::after{height:46%;background:linear-gradient(to top,rgb(0 0 0/.9),rgb(0 0 0/.6) 50%,rgb(0 0 0/0))}
+  h1{font-size:34px}.rt{font-size:72px}.line{font-size:14px;margin-top:.4em}.hint{display:none}#go{min-height:52px}#slip{margin-bottom:10px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}

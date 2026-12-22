@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>1320 Revolution</title>
+<meta name="claude:search" content="Coming soon page for the drag racing game 1320 Revolution. A night drag strip start line with a red 1970 muscle car, a grey sports car, a lit logo sign and a working Christmas tree. Hold to stage, let go on green, and it times your reaction against the other lane. Teaser website, landing page, reaction game.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="1320 Revolution is a drag racing game for PC. Coming soon. Until then, the tree is live: hold to stage, let go on green.">
+<meta name="theme-color" content="#000000">
+<link rel="canonical" href="https://1320revolution.com/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="1320 Revolution, coming soon">
+<meta property="og:description" content="A drag racing game for PC. The tree is already live: hold to stage, let go on green.">
+<meta property="og:url" content="https://1320revolution.com/">
+<meta property="og:image" content="https://1320revolution.com/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.png" type="image/png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="preload" href="fonts/inter-BlackItalic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage" data-state="idle">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <noscript><img class="still" src="img/still.jpg" alt=""><style>.do,#sound{display:none}</style></noscript>
+
+  <button id="sound" type="button" aria-pressed="true">Sound on</button>
+
+  <div class="deck">
+    <div class="say">
+      <h1><span class="sr">1320 Revolution. </span>Coming soon</h1>
+      <p class="line">A drag racing game for PC. Revolutionizing what was long forgotten.</p>
+      <p class="rt" id="rt" hidden></p>
+      <p class="verdict" id="verdict" hidden></p>
+    </div>
+    <div class="do">
+      <dl id="slip" hidden>
+        <div><dt>You</dt><dd id="you"></dd></div>
+        <div><dt>Other lane</dt><dd id="them"></dd></div>
+        <div><dt>Your best</dt><dd id="best"></dd></div>
+      </dl>
+      <button id="go" type="button"><span id="golabel">Hold to stage</span></button>
+      <p class="hint" id="hint">Let go when the light turns green.</p>
+    </div>
+  </div>
+  <p class="sr" role="status" id="status"></p>
+</main>
+<script src="tree.js"></script>
+</body>
+</html>
