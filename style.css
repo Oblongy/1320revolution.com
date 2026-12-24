@@ -31,9 +31,10 @@ body{color:var(--chrome);font:600 16px/1.45 "Inter 1320",Inter,system-ui,sans-se
 .say{flex:1 1 0;min-width:0}
 .do{flex:0 0 auto;width:min(340px,42vw)}
 
-h1,.rt{font-weight:900;font-style:italic;letter-spacing:-.035em;line-height:.95}
-h1{font-size:clamp(40px,5.4vw,84px)}
-.line{margin-top:.7em;max-width:34em;font-size:clamp(15px,1.15vw,18px);color:var(--steel);text-wrap:balance}
+.rt{font-weight:900;font-style:italic;letter-spacing:-.035em}
+/* same lettering as the sign */
+h1 svg{display:block;width:clamp(300px,35vw,620px);height:auto}
+.line{margin-top:1em;max-width:34em;font-size:clamp(15px,1.15vw,18px);color:var(--steel);text-wrap:balance}
 .rt{font-size:clamp(84px,11vw,176px);font-feature-settings:"tnum";line-height:.86;margin-left:-.03em}
 .verdict{margin-top:.5em;font-size:clamp(16px,1.35vw,21px);text-wrap:balance;max-width:30em}
 
@@ -72,7 +73,7 @@ h1{font-size:clamp(40px,5.4vw,84px)}
   .deck{flex-direction:column;align-items:stretch;gap:18px}
   .say{flex:none}
   .do{width:100%;max-width:520px;margin-inline:auto}
-  h1{font-size:clamp(40px,12.4vw,76px)}
+  h1 svg{width:min(100%,520px);margin-inline:auto}
   .rt{font-size:clamp(72px,23.5vw,170px)}
   .say{text-align:center}
   /* the sign fills the top of a phone, so the sound switch sits beside the hint */
@@ -82,6 +83,6 @@ h1{font-size:clamp(40px,5.4vw,84px)}
 }
 @media (max-height:520px) and (min-aspect-ratio:9/10){
   #stage::after{height:46%;background:linear-gradient(to top,rgb(0 0 0/.9),rgb(0 0 0/.6) 50%,rgb(0 0 0/0))}
-  h1{font-size:34px}.rt{font-size:72px}.line{font-size:14px;margin-top:.4em}.hint{display:none}#go{min-height:52px}#slip{margin-bottom:10px}
+  h1 svg{width:250px}.rt{font-size:72px}.line{font-size:14px;margin-top:.4em}.hint{display:none}#go{min-height:52px}#slip{margin-bottom:10px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}

@@ -5,12 +5,14 @@
 const $ = id => document.getElementById(id);
 const stage = $('stage'), canvas = $('scene'), go = $('go'), sound = $('sound');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const LIGHTS = ['key', 'headL', 'headR', 'sign', 'stage', 'a1', 'a2', 'a3', 'greenL', 'greenR', 'red'];
+const LIGHTS = ['key', 'headL', 'headR', 'sign', 'stage', 'a1', 'a2', 'a3', 'greenL', 'greenR', 'red', 'rev'];
 
-/* where things sit in each picture, 0..1 from the bottom left */
+/* where things sit in each picture, 0..1 from the bottom left.
+   bulbs: first amber, last amber, green, red. ring: the blue staging rings (height, size, distance from the middle).
+   rev: the line of LEDs through the 1320 (left end, right end, height). */
 const SCENES = {
-  land: { aspect: 16 / 9, top: .1, ground: .19, headL: [.215, .365], headR: [.767, .395], bulbs: [.477, .387, .34, .296], fogTop: .34 },
-  port: { aspect: 864 / 1872, top: .42, ground: .38, headL: [.20, .46], headR: [.80, .47], bulbs: [.585, .52, .487, .455], fogTop: .22 },
+  land: { aspect: 16 / 9, top: .1, ground: .19, headL: [.215, .365], headR: [.767, .395], bulbs: [.4336, .3459, .302, .2581], ring: [.4858, .0248, .02], rev: [.18, .8175, .8091], fogTop: .34 },
+  port: { aspect: 864 / 1872, top: .42, ground: .38, headL: [.20, .46], headR: [.80, .47], bulbs: [.5614, .4983, .4668, .4352], ring: [.5988, .0179, .0554], rev: [.0116, .9847, .7698], fogTop: .22 },
 };
 
 /* ---------- picture ---------- */
@@ -19,16 +21,30 @@ void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-
 const FRAG = `#version 300 es
 precision highp float;
 out vec4 o;
-uniform vec2 res,scale,centre,headL,headR;uniform vec4 bulbs;
-uniform float w[11],time,smoke,film,ground,fogTop,aspect,fade;
+uniform vec2 res,scale,centre,headL,headR;uniform vec4 bulbs,beam;uniform vec3 rev,ring;
+uniform float w[12],time,smoke,film,ground,fogTop,aspect,fade,fill,ember,spark;
 uniform sampler2D ${LIGHTS.map(n => 't_' + n).join(',')},clip,noise;
-vec3 lin(sampler2D t,vec2 uv){return pow(texture(t,uv).rgb,vec3(2.6))*6.;}
+vec3 lin(sampler2D t,vec2 uv){return pow(texture(t,uv,-.5).rgb,vec3(2.6))*6.;}
 vec3 tone(vec3 x){return pow(clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.),vec3(1./2.2));}
 float near(vec2 a,vec2 b,float r){vec2 d=(a-b)*vec2(aspect,1.);return exp(-dot(d,d)/(r*r));}
+/* the rev line: 46 LEDs filling from the left, and a pulse that runs down it */
+float revs(vec2 uv){
+  float t=(uv.x-(uv.y-rev.z)/aspect*.27-rev.x)/(rev.y-rev.x),led=(floor(t*46.)+.5)/46.;
+  t=mix(t,led,step(abs(uv.y-rev.z),.012));
+  float s=(t-spark)/.07;
+  return mix(ember,1.,smoothstep(fill+.014,fill-.004,t))+1.5*exp(-s*s*(s>0.?9.:1.));
+}
+/* staging rings: top half pre-stage, bottom half staged, one pair per lane */
+float staging(vec2 uv){
+  bool you=uv.x<.5;vec2 b=you?beam.xy:beam.zw,q=(uv-vec2(.5+(you?-ring.z:ring.z),ring.x))*vec2(aspect,1.);
+  float h=q.y/ring.y,hard=max(b.x*smoothstep(-.36,-.14,h),b.y*(1.-smoothstep(.14,.36,h))),soft;
+  vec2 g=mix(beam.xy,beam.zw,smoothstep(.5-ring.z*.7,.5+ring.z*.7,uv.x));soft=mix(g.y,g.x,smoothstep(-1.6,1.6,h));   /* the glow around them blends */
+  return mix(hard,soft,smoothstep(.92,1.08,length(q)/ring.y));
+}
 void main(){
   vec2 p=gl_FragCoord.xy/res,uv=(p-.5)*scale+centre;
   vec3 c=vec3(0);
-  ${LIGHTS.map((n, i) => `if(w[${i}]>.002)c+=lin(t_${n},uv)*w[${i}];`).join('\n  ')}
+  ${LIGHTS.map((n, i) => `if(w[${i}]>.002)c+=lin(t_${n},uv)*w[${i}]${{ rev: '*revs(uv)', stage: '*staging(uv)' }[n] || ''};`).join('\n  ')}
   c=tone(c);
   if(film>0.)c=mix(c,texture(clip,uv).rgb,film);
   /* tire smoke and haze, lit by the same lights */
@@ -55,6 +71,8 @@ const weight = Object.fromEntries(LIGHTS.map(n => [n, 0]));
 const target = { ...weight };
 let scene = null, sceneName = '', prog, loc = {}, textures = {}, clipTex, film = 0, filmTo = 0, smoke = 0, smokeTo = 0, quality = 1;
 let pan = [0, 0], panTo = [0, 0];
+let fill = 0, fillTo = 0, ember = .25, emberTo = .25, spark = -1;
+const beam = [0, 0, 0, 0], beamTo = [1, 0, 1, 0];        /* your pre-stage and stage, then the other lane's */
 
 function tex(unit, filter = gl.LINEAR, wrap = gl.CLAMP_TO_EDGE) {
   const t = gl.createTexture();
@@ -70,10 +88,10 @@ function setup() {
     gl.attachShader(prog, s);
   }
   gl.linkProgram(prog); gl.useProgram(prog); gl.bindVertexArray(gl.createVertexArray());
-  for (const n of ['res', 'scale', 'centre', 'headL', 'headR', 'bulbs', 'w', 'time', 'smoke', 'film', 'ground', 'fogTop', 'aspect', 'fade', 'clip', 'noise', ...LIGHTS.map(n => 't_' + n)]) loc[n] = gl.getUniformLocation(prog, n);
+  for (const n of ['res', 'scale', 'centre', 'headL', 'headR', 'bulbs', 'w', 'time', 'smoke', 'film', 'ground', 'fogTop', 'aspect', 'fade', 'ring', 'rev', 'beam', 'fill', 'ember', 'spark', 'clip', 'noise', ...LIGHTS.map(n => 't_' + n)]) loc[n] = gl.getUniformLocation(prog, n);
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
   LIGHTS.forEach((n, i) => gl.uniform1i(loc['t_' + n], i));
-  gl.uniform1i(loc.clip, 11); gl.uniform1i(loc.noise, 12);
+  gl.uniform1i(loc.clip, 12); gl.uniform1i(loc.noise, 13);
   /* smoke: tiling cloud noise */
   const N = 256, px = new Uint8Array(N * N), rnd = Float32Array.from({ length: 4096 }, Math.random);
   const at = (x, y, m, s) => rnd[(((y % m + m) % m) * m + ((x % m + m) % m) + s * 577) % 4096];
@@ -85,10 +103,10 @@ function setup() {
     }
     px[y * N + x] = Math.min(255, v * 262);
   }
-  tex(12, gl.LINEAR, gl.REPEAT);
+  tex(13, gl.LINEAR, gl.REPEAT);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, N, N, 0, gl.RED, gl.UNSIGNED_BYTE, px);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-  clipTex = tex(11);
+  clipTex = tex(12);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
 }
 
@@ -105,6 +123,8 @@ async function load(name) {
     if (textures[n]) gl.deleteTexture(textures[n]);
     textures[n] = tex(i);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, pics[i]);
+    /* smaller copies for smaller screens, so the fine edges and LEDs don't shimmer */
+    gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   });
   scene = SCENES[name];
   if (calm) return;
@@ -128,10 +148,10 @@ function resize() {
 /* ---------- lights ---------- */
 const MOODS = {
   dark:   {},
-  idle:   { key: 1, headL: 1, headR: 1, sign: 1 },
-  staged: { key: .42, headL: .9, headR: .9, sign: .34, stage: 1 },
-  green:  { key: .55, headL: 1, headR: 1, sign: .6, greenL: 1, greenR: 1 },
-  foul:   { key: .14, headL: .45, headR: .7, sign: .16, red: 1.25 },
+  idle:   { key: 1, headL: 1, headR: 1, sign: 1, stage: 1, rev: .62 },
+  staged: { key: .42, headL: .9, headR: .9, sign: .42, stage: 1.1, rev: 1.05 },
+  green:  { key: .55, headL: 1, headR: 1, sign: .7, greenL: 1, greenR: 1, rev: 1.15 },   /* the launch clip was rendered with these */
+  foul:   { key: .14, headL: .45, headR: .7, sign: .16, red: 1.25, rev: .5 },
 };
 const mood = (name, more) => { for (const n of LIGHTS) target[n] = 0; Object.assign(target, MOODS[name], more); };
 mood('dark');
@@ -141,12 +161,13 @@ function opening(t) {      /* the strip powers up, bank by bank */
   if (calm) { mood('idle'); return true; }
   const on = (at, cut) => t > at && !(cut && t > at + .09 && t < at + .2) ? 1 : 0;
   target.key = on(.25, true) * (t > .25 ? 1 : 0);
-  target.headL = on(.95); target.headR = on(1.2); target.sign = on(1.6, true);
-  return t > 2;
+  target.headL = on(.95); target.headR = on(1.2); target.stage = on(1.35); target.sign = on(1.6, true);
+  target.rev = on(1.7) * .9; fillTo = fill = Math.min(1, Math.max(0, (t - 1.75) / .7) ** 1.6);      /* the rev line sweeps once, like a gauge at start-up */
+  return t > 2.6;
 }
 
 /* ---------- the run ---------- */
-let state = 'idle', opened = false, tree = null, greenAt = 0, slipAt = 0, foulAt = 0, quietAt = 0, lastT = 0, clock = 0;
+let state = 'idle', opened = false, tree = null, stagedAt = 0, greenAt = 0, slipAt = 0, foulAt = 0, quietAt = 0, lastT = 0, clock = 0;
 const setState = s => { state = s; stage.dataset.state = s; };
 const label = s => { $('golabel').textContent = s; };
 const show3 = v => (v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(3);
@@ -157,7 +178,7 @@ function press(at) {
   opened = true;
   const a1 = at + 1000 + Math.random() * 900;
   tree = { a1, a2: a1 + 500, a3: a1 + 1000, green: a1 + 1500, them: .045 + (Math.random() + Math.random()) * .05 };
-  greenAt = 0; mood('staged'); smokeTo = .12; filmTo = 0;
+  greenAt = 0; stagedAt = at; mood('staged'); smokeTo = .12; filmTo = 0;
   setState('staged'); label('Keep holding');
   $('hint').textContent = 'Let go when the light turns green.';
   Engine.stage(); prime();
@@ -228,12 +249,30 @@ function frame(now) {
     else if (!calm && tree.rt >= 0 && slipAt - now < 750) smokeTo = 1;      /* the tires' smoke rolls in behind the cars */
     if (now >= slipAt) slip();
   }
-  /* the ambers breathe while nobody is racing, so the tree catches the eye */
-  if (opened && (state === 'idle' || state === 'slip')) {
-    const b = i => calm ? .4 : .42 + .34 * Math.sin(clock * 1.5 - i * .9);
+  const resting = state === 'idle' || state === 'slip';
+  /* while nobody is racing the ambers drop softly, over and over, so the tree catches the eye */
+  if (opened && resting) {
+    const at = clock % 4.2, b = i => calm ? .45 : .10 + .75 * Math.exp(-(((at - .7 - i * .6) / .36) ** 2));
     const clear = 1 - Math.min(1, smoke * 1.2);       /* and stay low until the smoke lifts */
     target.a1 = b(0) * clear; target.a2 = b(1) * clear; target.a3 = b(2) * clear;
   }
+  /* the rev line: a full bar at rest, a live gauge while you hold, the shift light on green */
+  if (resting) {
+    if (opened) fillTo = 1;
+    emberTo = .25; spark = calm || !opened ? -1 : ((clock % 4.2) - 2.5) / .95;
+    spark = spark < 0 ? -1 : spark ** 1.5 * 1.2 - .1;
+  } else {
+    const t = (now - stagedAt) / 1000, drop = state !== 'tree' ? 0 : now >= tree.a3 ? .30 : now >= tree.a2 ? .20 : .10;
+    emberTo = .05; spark = -1;
+    fillTo = state === 'green' || (state === 'launch' && tree.rt >= 0) ? 1 : state === 'launch' ? 0
+      : .16 + .38 * (1 - Math.exp(-Math.max(0, t - .25) * 3.2)) + drop + (calm || t < 1 ? 0 : Math.sin(t * 41) * .012);
+  }
+  const roll = 1 - Math.exp(-dt * 16);
+  fill += (fillTo - fill) * roll; ember += (emberTo - ember) * roll;
+  /* both cars wait in the first beam; holding rolls yours into the second, then the other lane follows */
+  const inBoth = (state === 'staged' || state === 'tree'), held = now - stagedAt;
+  beamTo[1] = inBoth && held > 260 ? 1 : 0; beamTo[3] = inBoth && held > 680 ? 1 : 0;
+  for (let i = 0; i < 4; i++) beam[i] += (beamTo[i] - beam[i]) * (1 - Math.exp(-dt / .03));
   for (const n of LIGHTS) { const up = target[n] > weight[n]; weight[n] += (target[n] - weight[n]) * (1 - Math.exp(-dt / (calm ? .15 : up ? .025 : .07))); }
   film = filmTo ? 1 : Math.max(0, film - dt / .5);
   smoke += (smokeTo - smoke) * (1 - Math.exp(-dt / (smokeTo < smoke ? 1.5 : state === 'launch' ? .3 : .55)));
@@ -245,7 +284,7 @@ function frame(now) {
   draw();
 }
 function draw() {
-  if (film > 0 && video.readyState >= 2) { gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, clipTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video); }
+  if (film > 0 && video.readyState >= 2) { gl.activeTexture(gl.TEXTURE12); gl.bindTexture(gl.TEXTURE_2D, clipTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video); }
   const view = canvas.width / canvas.height, zoom = calm ? 1 : .985;
   const sx = Math.min(1, view / scene.aspect), sy = Math.min(1, scene.aspect / view), cut = 1 - sy;
   gl.viewport(0, 0, canvas.width, canvas.height);
@@ -253,6 +292,8 @@ function draw() {
   gl.uniform2f(loc.scale, sx * zoom, sy * zoom);
   gl.uniform2f(loc.centre, .5 + pan[0] * .006, 1 - sy / 2 - cut * scene.top + pan[1] * .006);
   gl.uniform2fv(loc.headL, scene.headL); gl.uniform2fv(loc.headR, scene.headR); gl.uniform4fv(loc.bulbs, scene.bulbs);
+  gl.uniform3fv(loc.ring, scene.ring); gl.uniform3fv(loc.rev, scene.rev); gl.uniform4fv(loc.beam, beam);
+  gl.uniform1f(loc.fill, fill); gl.uniform1f(loc.ember, ember); gl.uniform1f(loc.spark, spark);
   gl.uniform1fv(loc.w, LIGHTS.map(n => weight[n]));
   gl.uniform1f(loc.time, clock); gl.uniform1f(loc.smoke, smoke); gl.uniform1f(loc.film, film); gl.uniform1f(loc.fade, 1);
   gl.uniform1f(loc.ground, scene.ground); gl.uniform1f(loc.fogTop, scene.fogTop); gl.uniform1f(loc.aspect, scene.aspect);
