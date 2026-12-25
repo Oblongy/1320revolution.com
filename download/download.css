@@ -27,6 +27,13 @@ li::marker{color:var(--steel)}
 .needs{margin-top:1.1em;color:var(--steel);max-width:36em}
 .foot{margin:44px auto 0;padding:0 var(--gap);max-width:46em;text-align:center;text-wrap:balance;color:var(--steel)}
 
+.credits{margin:36px auto 0;padding:0 var(--gap);max-width:62em;color:var(--steel);font-size:14px}
+.credits summary{width:max-content;margin:auto;padding:12px;cursor:pointer;color:var(--chrome)}
+.credits ul{margin-top:1em;padding:0;list-style:none}
+.credits b,.credits a{color:var(--chrome)}
+.credits li{overflow-wrap:anywhere}
+.credits :focus-visible{outline:3px solid #fff;outline-offset:2px}
+
 @media (max-width:760px){
   .scene img{height:auto;aspect-ratio:864/1000;object-position:50% 22%}
   .lanes{grid-template-columns:1fr;gap:44px;margin-top:-40px;padding:0 var(--gap)}
