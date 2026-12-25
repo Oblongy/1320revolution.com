@@ -1,4 +1,4 @@
-/* 1320 Revolution, coming soon page.
+/* 1320 Revolution, home page.
    The start line was rendered once per light (stadium, headlights, sign, every bulb on the tree).
    The page adds those pictures together live, so each bulb really lights the cars and the track. */
 {
@@ -359,7 +359,7 @@ soundLabel();
 /* ---------- hands ---------- */
 let finger = null, key = null;
 stage.addEventListener('pointerdown', e => {
-  if (e.button || finger !== null || e.target.closest('#sound')) return;
+  if (e.button || finger !== null || e.target.closest('#sound, #download')) return;
   finger = e.pointerId; try { stage.setPointerCapture(finger); } catch {}
   press(performance.now());
 });
@@ -367,7 +367,7 @@ const lift = e => { if (e.pointerId !== finger) return; finger = null; if (e.typ
 stage.addEventListener('pointerup', lift); stage.addEventListener('pointercancel', lift);
 stage.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
-  if ((e.key !== ' ' && e.key !== 'Enter') || e.target === sound) return;
+  if ((e.key !== ' ' && e.key !== 'Enter') || e.target === sound || e.target.id === 'download') return;
   e.preventDefault(); if (e.repeat || key) return; key = e.key; press(performance.now());
 });
 addEventListener('keyup', e => { if (e.key !== key) return; e.preventDefault(); key = null; release(e.timeStamp || performance.now()); });

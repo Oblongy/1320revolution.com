@@ -32,8 +32,13 @@ body{color:var(--chrome);font:600 16px/1.45 "Inter 1320",Inter,system-ui,sans-se
 .do{flex:0 0 auto;width:min(340px,42vw)}
 
 .rt{font-weight:900;font-style:italic;letter-spacing:-.035em}
-/* same lettering as the sign */
-h1 svg{display:block;width:clamp(300px,35vw,620px);height:auto}
+/* the way to the game: the same slanted bar as the control, in the sign's chrome */
+#download{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;width:clamp(300px,30vw,440px);min-height:64px;padding:0 24px;color:#0b0c0f;text-decoration:none;
+  font:italic 900 clamp(20px,1.7vw,25px)/1 "Inter 1320",Inter,system-ui,sans-serif;letter-spacing:-.02em;touch-action:manipulation}
+#download::before{content:"";position:absolute;inset:0 9px;z-index:-1;transform:skewX(-15deg);background:var(--chrome);box-shadow:inset 0 -14px 22px rgb(90 96 110/.45);transition:background .12s}
+#download:hover::before{background:#fff}
+#download:focus-visible{outline:none}
+#download:focus-visible::before{outline:3px solid var(--red);outline-offset:4px}
 .line{margin-top:1em;max-width:34em;font-size:clamp(15px,1.15vw,18px);color:var(--steel);text-wrap:balance}
 .rt{font-size:clamp(84px,11vw,176px);font-feature-settings:"tnum";line-height:.86;margin-left:-.03em}
 .verdict{margin-top:.5em;font-size:clamp(16px,1.35vw,21px);text-wrap:balance;max-width:30em}
@@ -67,13 +72,15 @@ h1 svg{display:block;width:clamp(300px,35vw,620px);height:auto}
 [data-state=staged] .say,[data-state=tree] .say,[data-state=green] .say,[data-state=launch] .say,
 [data-state=staged] #slip,[data-state=tree] #slip,[data-state=green] #slip,[data-state=launch] #slip,[data-state=launch] .hint{opacity:.0}
 
+:is([data-state=staged],[data-state=tree],[data-state=green],[data-state=launch]) #download{pointer-events:none}
+
 /* phones and narrow panes: words, then a full-width control under the thumb */
 @media (max-aspect-ratio:9/10){
   #stage::after{height:52%;background:linear-gradient(to top,rgb(0 0 0/.9),rgb(0 0 0/.66) 45%,rgb(0 0 0/0))}
   .deck{flex-direction:column;align-items:stretch;gap:18px}
   .say{flex:none}
   .do{width:100%;max-width:520px;margin-inline:auto}
-  h1 svg{width:min(100%,520px);margin-inline:auto}
+  #download{width:100%;max-width:520px;margin-inline:auto}
   .rt{font-size:clamp(72px,23.5vw,170px)}
   .say{text-align:center}
   /* the sign fills the top of a phone, so the sound switch sits beside the hint */
@@ -83,6 +90,6 @@ h1 svg{display:block;width:clamp(300px,35vw,620px);height:auto}
 }
 @media (max-height:520px) and (min-aspect-ratio:9/10){
   #stage::after{height:46%;background:linear-gradient(to top,rgb(0 0 0/.9),rgb(0 0 0/.6) 50%,rgb(0 0 0/0))}
-  h1 svg{width:250px}.rt{font-size:72px}.line{font-size:14px;margin-top:.4em}.hint{display:none}#go{min-height:52px}#slip{margin-bottom:10px}
+  #download{width:270px;min-height:48px}.rt{font-size:72px}.line{font-size:14px;margin-top:.4em}.hint{display:none}#go{min-height:52px}#slip{margin-bottom:10px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
