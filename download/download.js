@@ -1,4 +1,4 @@
-// The links work without this. It only says how new and how big the Windows build is. The Android build stays the same.
+// Show the Windows build date and size.
 fetch("https://api.github.com/repos/Oblongy/1320revolution.com/releases/latest").then(async (answer) => {
   if (!answer.ok) return;
   const release = await answer.json();
